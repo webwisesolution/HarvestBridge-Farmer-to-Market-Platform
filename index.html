@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>HarvestBridge | Farmer-to-Market Platform</title>
+  <!-- Tailwind CSS + Font Awesome + Google Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', sans-serif;
+    }
+    body {
+      background: linear-gradient(135deg, #f8faf8 0%, #eef2e6 100%);
+    }
+    .card-hover {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 25px -12px rgba(0, 0, 0, 0.15);
+    }
+    .tab-active {
+      border-bottom: 3px solid #2b5e2b;
+      color: #1e3a1e;
+      font-weight: 600;
+    }
+    .toast-notify {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1f2f1c;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 48px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      z-index: 1000;
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+      backdrop-filter: blur(4px);
+      transition: opacity 0.3s;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e4e7dc;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #5b8c5a;
+      border-radius: 10px;
+    }
+    input, textarea, select {
+      transition: all 0.2s;
+    }
+    input:focus, textarea:focus {
+      ring: 2px solid #2b5e2b;
+      border-color: #2b5e2b;
+      outline: none;
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Main App Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
+    
+    <!-- Header Branding -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-3">
+      <div>
+        <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-800 to-green-600 bg-clip-text text-transparent">
+          <i class="fas fa-seedling text-green-700 mr-2"></i>HarvestBridge
+        </h1>
+        <p class="text-gray-600 mt-1 text-sm md:text-base">Direct farm gate → urban fork. Transparent prices, seamless logistics.</p>
+      </div>
+      <div class="flex gap-2 text-sm bg-white/60 backdrop-blur-sm px-4 py-2 rounded-full shadow-sm">
+        <i class="fas fa-handshake text-green-700"></i>
+        <span class="text-gray-700 font-medium">Farmers list · Buyers connect · Logistics ready</span>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="flex border-b border-gray-300 gap-6 mb-8 bg-white/40 rounded-t-2xl px-2">
+      <button id="marketplaceTabBtn" class="tab-btn py-3 px-1 text-gray-700 font-medium text-base transition-all duration-200 tab-active">
+        <i class="fas fa-store mr-2"></i>Marketplace · Buyer View
+      </button>
+      <button id="farmerTabBtn" class="tab-btn py-3 px-1 text-gray-600 font-medium text-base transition-all duration-200">
+        <i class="fas fa-tractor mr-2"></i>Farmer Dashboard · List Produce
+      </button>
+    </div>
+
+    <!-- ==================== MARKETPLACE (BUYER) PANEL ==================== -->
+    <div id="marketplacePanel" class="tab-panel">
+      <!-- Price Transparency Section -->
+      <div class="bg-white rounded-2xl shadow-md p-5 mb-8 border-l-8 border-emerald-500">
+        <div class="flex items-center gap-2 mb-3">
+          <i class="fas fa-chart-line text-emerald-700 text-xl"></i>
+          <h2 class="text-xl font-bold text-gray-800">📊 Price Transparency Dashboard</h2>
+          <span class="text-xs bg-gray-100 px-2 py-1 rounded-full ml-2">live market average</span>
+        </div>
+        <div id="priceTransparencyContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 text-sm">
+          <!-- dynamic average prices per crop -->
+        </div>
+        <p class="text-xs text-gray-500 mt-3 flex items-center gap-1"><i class="fas fa-info-circle"></i> Real-time avg price per kg based on current farmer listings</p>
+      </div>
+
+      <!-- Search & filter -->
+      <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
+        <div class="relative w-full sm:w-80">
+          <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+          <input type="text" id="marketplaceSearch" placeholder="Search produce (e.g., tomatoes, corn)..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-400">
+        </div>
+        <div class="text-sm text-gray-500 bg-white px-4 py-1.5 rounded-full shadow-sm">
+          <i class="fas fa-leaf mr-1"></i> <span id="totalListingsCount">0</span> fresh listings available
+        </div>
+      </div>
+
+      <!-- Produce Grid (Buyer) -->
+      <div id="marketplaceGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- dynamic cards injected -->
+      </div>
+      <div id="noMarketplaceMsg" class="text-center py-12 hidden">
+        <i class="fas fa-seedling text-5xl text-gray-300 mb-3"></i>
+        <p class="text-gray-500">No produce listed yet. Farmers, go to dashboard & add your harvest!</p>
+      </div>
+    </div>
+
+    <!-- ==================== FARMER DASHBOARD PANEL ==================== -->
+    <div id="farmerPanel" class="tab-panel hidden">
+      <!-- Add Listing Form -->
+      <div class="bg-white rounded-2xl shadow-md p-6 mb-8 border border-emerald-100">
+        <h2 class="text-2xl font-bold text-gray-800 mb-1 flex items-center gap-2"><i class="fas fa-plus-circle text-green-700"></i>List New Produce</h2>
+        <p class="text-gray-500 text-sm mb-5">Fill details — your harvest reaches verified buyers instantly</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Product name *</label>
+            <input type="text" id="prodName" placeholder="e.g., Organic Tomatoes" class="w-full border border-gray-300 rounded-xl px-4 py-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Quantity (kg) *</label>
+            <input type="number" id="prodQty" placeholder="e.g., 250" class="w-full border border-gray-300 rounded-xl px-4 py-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Price per kg (USD) *</label>
+            <input type="number" step="0.01" id="prodPrice" placeholder="e.g., 2.50" class="w-full border border-gray-300 rounded-xl px-4 py-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Farm location *</label>
+            <input type="text" id="prodLocation" placeholder="City / District" class="w-full border border-gray-300 rounded-xl px-4 py-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Farmer name *</label>
+            <input type="text" id="farmerName" placeholder="Full name" class="w-full border border-gray-300 rounded-xl px-4 py-2.5">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Contact (phone/email) *</label>
+            <input type="text" id="farmerContact" placeholder="+1 234 567 890" class="w-full border border-gray-300 rounded-xl px-4 py-2.5">
+          </div>
+        </div>
+        <div class="mt-6 flex flex-wrap gap-3 justify-end">
+          <button id="addProduceBtn" class="bg-green-700 hover:bg-green-800 text-white font-semibold py-2.5 px-6 rounded-xl shadow-md transition flex items-center gap-2"><i class="fas fa-cloud-upload-alt"></i> List Produce</button>
+          <button id="resetDefaultBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 py-2.5 px-5 rounded-xl transition"><i class="fas fa-undo-alt"></i> Reset Demo Data</button>
+        </div>
+      </div>
+
+      <!-- Inventory Management (All listings) -->
+      <div>
+        <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+          <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-archive text-green-600"></i> All Farmer Listings (manage inventory)</h2>
+          <span class="text-xs bg-amber-50 px-3 py-1 rounded-full text-amber-700"><i class="fas fa-trash-alt"></i> Click 'Remove' to delete any listing (demo)</span>
+        </div>
+        <div id="farmerListingsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- dynamic cards with delete button -->
+        </div>
+        <div id="noFarmerListingsMsg" class="text-center py-12 hidden bg-white rounded-xl">
+          <i class="fas fa-box-open text-4xl text-gray-300"></i>
+          <p class="text-gray-500 mt-2">No produce listed yet. Use the form above to start.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global modals: Contact Farmer + Logistics Coordination -->
+  <div id="contactModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 hidden transition-all duration-300">
+    <div class="bg-white rounded-2xl max-w-md w-full mx-4 p-6 shadow-2xl transform transition-all">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-2xl font-bold text-gray-800"><i class="fas fa-user-farmer text-green-700 mr-2"></i>Connect with Farmer</h3>
+        <button class="closeModalBtn text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+      </div>
+      <div id="contactModalContent" class="space-y-3 text-gray-700">
+        <!-- dynamic content -->
+      </div>
+      <div class="mt-6 flex gap-3">
+        <button class="closeModalBtn bg-green-100 text-green-800 px-4 py-2 rounded-xl flex-1 font-medium">Close</button>
+        <button id="mockMessageBtn" class="bg-green-700 text-white px-4 py-2 rounded-xl flex-1 font-medium"><i class="fas fa-envelope"></i> Send Message (Demo)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="logisticsModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 hidden transition-all duration-300">
+    <div class="bg-white rounded-2xl max-w-md w-full mx-4 p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-2xl font-bold text-gray-800"><i class="fas fa-truck-fast text-amber-600 mr-2"></i>Logistics Coordination</h3>
+        <button class="closeLogisticsBtn text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+      </div>
+      <p class="text-sm text-gray-500 mb-4">Request transport & delivery coordination for this produce</p>
+      <div id="logisticsProduceInfo" class="bg-gray-50 p-3 rounded-xl text-sm mb-4"></div>
+      <div class="space-y-4">
+        <input type="text" id="buyerName" placeholder="Your name / company" class="w-full border border-gray-300 rounded-xl px-4 py-2.5">
+        <input type="text" id="deliveryAddress" placeholder="Delivery address (city, landmark)" class="w-full border border-gray-300 rounded-xl px-4 py-2.5">
+        <input type="date" id="preferredDate" class="w-full border border-gray-300 rounded-xl px-4 py-2.5">
+        <textarea id="specialInstructions" rows="2" placeholder="Special instructions (cold storage, pallets, etc.)" class="w-full border border-gray-300 rounded-xl px-4 py-2.5"></textarea>
+      </div>
+      <div class="mt-6 flex gap-3">
+        <button class="closeLogisticsBtn bg-gray-200 px-4 py-2 rounded-xl flex-1">Cancel</button>
+        <button id="confirmLogisticsBtn" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl flex-1 font-medium"><i class="fas fa-check-circle"></i> Request Coordination</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- DATA MODEL ----------
+    let produceList = [];
+
+    // Load initial demo data or from localStorage
+    function loadInitialData() {
+      const stored = localStorage.getItem('harvestbridge_produce');
+      if (stored) {
+        produceList = JSON.parse(stored);
+      } else {
+        produceList = [
+          { id: "p1", productName: "Organic Tomatoes", quantityKg: 320, pricePerKg: 2.45, location: "Nashik, India", farmerName: "Rajesh Patil", farmerContact: "rajesh@example.com | +91 98765 43210" },
+          { id: "p2", productName: "Fresh Corn", quantityKg: 510, pricePerKg: 1.20, location: "Punjab, India", farmerName: "Harpreet Kaur", farmerContact: "harpreet.farm@email.com | +91 99887 66554" },
+          { id: "p3", productName: "Green Apples", quantityKg: 280, pricePerKg: 3.10, location: "Himachal, India", farmerName: "Vikram Thakur", farmerContact: "vikram.apples@farm.com | +91 94181 23456" },
+          { id: "p4", productName: "Bell Peppers", quantityKg: 145, pricePerKg: 2.80, location: "Bengaluru Rural", farmerName: "Meena Reddy", farmerContact: "meena.green@farm.com | +91 87654 32109" },
+          { id: "p5", productName: "Seedless Watermelon", quantityKg: 600, pricePerKg: 1.85, location: "Andhra Pradesh", farmerName: "Suresh Babu", farmerContact: "suresh.water@agri.com | +91 90123 45678" }
+        ];
+      }
+      saveToLocalStorage();
+    }
+
+    function saveToLocalStorage() {
+      localStorage.setItem('harvestbridge_produce', JSON.stringify(produceList));
+    }
+
+    function generateId() {
+      return Date.now() + '-' + Math.random().toString(36).substring(2, 8);
+    }
+
+    function addProduce(productName, quantityKg, pricePerKg, location, farmerName, farmerContact) {
+      if (!productName || !quantityKg || !pricePerKg || !location || !farmerName || !farmerContact) {
+        showToast("⚠️ All fields required!", "#e07c3c");
+        return false;
+      }
+      if (quantityKg <= 0 || pricePerKg <= 0) {
+        showToast("❌ Quantity & price must be positive numbers", "#d9534f");
+        return false;
+      }
+      const newProduce = {
+        id: generateId(),
+        productName: productName.trim(),
+        quantityKg: parseFloat(quantityKg),
+        pricePerKg: parseFloat(pricePerKg),
+        location: location.trim(),
+        farmerName: farmerName.trim(),
+        farmerContact: farmerContact.trim(),
+      };
+      produceList.unshift(newProduce);
+      saveToLocalStorage();
+      renderAll();
+      showToast(`🌾 "${productName}" listed successfully! Buyers can now connect.`, "#2b5e2b");
+      return true;
+    }
+
+    function deleteProduceById(id) {
+      produceList = produceList.filter(item => item.id !== id);
+      saveToLocalStorage();
+      renderAll();
+      showToast("🗑️ Listing removed from marketplace", "#6c757d");
+    }
+
+    function resetToDefault() {
+      produceList = [
+        { id: "p1_def", productName: "Organic Tomatoes", quantityKg: 320, pricePerKg: 2.45, location: "Nashik, India", farmerName: "Rajesh Patil", farmerContact: "rajesh@example.com | +91 98765 43210" },
+        { id: "p2_def", productName: "Fresh Corn", quantityKg: 510, pricePerKg: 1.20, location: "Punjab, India", farmerName: "Harpreet Kaur", farmerContact: "harpreet.farm@email.com | +91 99887 66554" },
+        { id: "p3_def", productName: "Green Apples", quantityKg: 280, pricePerKg: 3.10, location: "Himachal, India", farmerName: "Vikram Thakur", farmerContact: "vikram.apples@farm.com | +91 94181 23456" },
+        { id: "p4_def", productName: "Bell Peppers", quantityKg: 145, pricePerKg: 2.80, location: "Bengaluru Rural", farmerName: "Meena Reddy", farmerContact: "meena.green@farm.com | +91 87654 32109" },
+        { id: "p5_def", productName: "Seedless Watermelon", quantityKg: 600, pricePerKg: 1.85, location: "Andhra Pradesh", farmerName: "Suresh Babu", farmerContact: "suresh.water@agri.com | +91 90123 45678" }
+      ];
+      saveToLocalStorage();
+      renderAll();
+      showToast("🔄 Reset to demo listings with price transparency", "#2b5e2b");
+    }
+
+    // Render price transparency (average per product)
+    function renderPriceTransparency() {
+      const container = document.getElementById("priceTransparencyContainer");
+      if (!container) return;
+      const avgMap = new Map(); // productName -> { sum, count }
+      produceList.forEach(item => {
+        const name = item.productName.toLowerCase();
+        if (!avgMap.has(name)) avgMap.set(name, { sum: 0, count: 0 });
+        const entry = avgMap.get(name);
+        entry.sum += item.pricePerKg;
+        entry.count += 1;
+      });
+      let html = '';
+      for (let [name, data] of avgMap.entries()) {
+        const avgPrice = (data.sum / data.count).toFixed(2);
+        const displayName = name.split(' ').slice(0,2).join(' ');
+        html += `<div class="bg-emerald-50 p-2 rounded-xl text-center shadow-sm border border-emerald-200">
+                  <p class="font-semibold text-gray-800 capitalize">${displayName}</p>
+                  <p class="text-lg font-bold text-green-700">$${avgPrice}</p>
+                  <p class="text-xs text-gray-500">avg / kg</p>
+                </div>`;
+      }
+      if (html === "") html = `<div class="col-span-full text-gray-400 text-center">No listings yet to compute prices</div>`;
+      container.innerHTML = html;
+    }
+
+    // Helper: show toast
+    let toastTimeout;
+    function showToast(msg, bgColor) {
+      let toast = document.querySelector('.toast-notify');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.className = 'toast-notify';
+        document.body.appendChild(toast);
+      }
+      toast.style.backgroundColor = bgColor;
+      toast.innerHTML = `<i class="fas fa-bell mr-2"></i>${msg}`;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.style.opacity = '1', 50);
+      }, 3000);
+    }
+
+    // Render marketplace grid (buyer view)
+    function renderMarketplace(searchTerm = "") {
+      const grid = document.getElementById("marketplaceGrid");
+      const noMsg = document.getElementById("noMarketplaceMsg");
+      let filtered = [...produceList];
+      if (searchTerm.trim()) {
+        const term = searchTerm.trim().toLowerCase();
+        filtered = filtered.filter(item => item.productName.toLowerCase().includes(term));
+      }
+      document.getElementById("totalListingsCount").innerText = filtered.length;
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        noMsg.classList.remove("hidden");
+        return;
+      }
+      noMsg.classList.add("hidden");
+      grid.innerHTML = filtered.map(item => `
+        <div class="bg-white rounded-2xl shadow-md overflow-hidden card-hover border border-gray-100 transition-all">
+          <div class="p-5">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="text-xl font-bold text-gray-800 capitalize">${escapeHtml(item.productName)}</h3>
+                <div class="flex items-center gap-1 mt-1"><i class="fas fa-map-marker-alt text-green-600 text-xs"></i><span class="text-xs text-gray-500">${escapeHtml(item.location)}</span></div>
+              </div>
+              <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-1 rounded-full">fresh stock</span>
+            </div>
+            <div class="mt-3 flex justify-between items-baseline border-b border-gray-100 pb-2">
+              <span class="text-2xl font-black text-emerald-700">$${item.pricePerKg}</span>
+              <span class="text-gray-500 text-sm">per kg</span>
+            </div>
+            <div class="mt-2 flex justify-between text-sm">
+              <span><i class="fas fa-weight-hanging text-gray-500"></i> ${item.quantityKg} kg avail.</span>
+              <span><i class="fas fa-user-check text-gray-500"></i> ${escapeHtml(item.farmerName)}</span>
+            </div>
+            <div class="mt-5 flex gap-2 flex-wrap">
+              <button data-id="${item.id}" data-type="contact" class="contact-farmer-btn flex-1 bg-white border border-green-600 text-green-700 hover:bg-green-50 transition py-2 rounded-xl text-sm font-medium"><i class="fas fa-phone-alt mr-1"></i> Connect</button>
+              <button data-id="${item.id}" data-type="logistics" class="logistics-request-btn flex-1 bg-amber-50 border border-amber-400 text-amber-700 hover:bg-amber-100 transition py-2 rounded-xl text-sm font-medium"><i class="fas fa-truck mr-1"></i> Logistics</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      attachCardEvents();
+    }
+
+    function renderFarmerListings() {
+      const container = document.getElementById("farmerListingsGrid");
+      const noMsg = document.getElementById("noFarmerListingsMsg");
+      if (!container) return;
+      if (produceList.length === 0) {
+        container.innerHTML = '';
+        noMsg.classList.remove("hidden");
+        return;
+      }
+      noMsg.classList.add("hidden");
+      container.innerHTML = produceList.map(item => `
+        <div class="bg-white rounded-2xl shadow-md p-5 border-l-4 border-green-500 transition-all">
+          <div class="flex justify-between">
+            <h3 class="text-xl font-bold text-gray-800 capitalize">${escapeHtml(item.productName)}</h3>
+            <button data-id="${item.id}" class="delete-farmer-item text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 w-8 h-8 rounded-full"><i class="fas fa-trash-alt"></i></button>
+          </div>
+          <div class="grid grid-cols-2 gap-1 mt-2 text-sm">
+            <p><span class="font-medium">💰 Price:</span> $${item.pricePerKg}/kg</p>
+            <p><span class="font-medium">📦 Qty:</span> ${item.quantityKg} kg</p>
+            <p><span class="font-medium">📍 Loc:</span> ${escapeHtml(item.location)}</p>
+            <p><span class="font-medium">👨‍🌾 Farmer:</span> ${escapeHtml(item.farmerName)}</p>
+            <p class="col-span-2 text-xs text-gray-500 truncate">📞 ${escapeHtml(item.farmerContact)}</p>
+          </div>
+        </div>
+      `).join('');
+      document.querySelectorAll('.delete-farmer-item').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-id');
+          if (confirm("Remove this produce listing? (demo removal)")) deleteProduceById(id);
+        });
+      });
+    }
+
+    function attachCardEvents() {
+      document.querySelectorAll('.contact-farmer-btn').forEach(btn => {
+        btn.removeEventListener('click', contactHandler);
+        btn.addEventListener('click', contactHandler);
+      });
+      document.querySelectorAll('.logistics-request-btn').forEach(btn => {
+        btn.removeEventListener('click', logisticsHandler);
+        btn.addEventListener('click', logisticsHandler);
+      });
+    }
+
+    function contactHandler(e) {
+      const id = e.currentTarget.getAttribute('data-id');
+      const produce = produceList.find(p => p.id === id);
+      if (!produce) return;
+      const modal = document.getElementById('contactModal');
+      const contentDiv = document.getElementById('contactModalContent');
+      contentDiv.innerHTML = `
+        <div class="bg-green-50 p-3 rounded-xl"><i class="fas fa-user-circle text-green-700 text-xl mr-2"></i> <span class="font-bold">${escapeHtml(produce.farmerName)}</span></div>
+        <div><i class="fas fa-phone-alt w-5 text-green-600"></i> ${escapeHtml(produce.farmerContact)}</div>
+        <div><i class="fas fa-map-marker-alt w-5 text-green-600"></i> Farm: ${escapeHtml(produce.location)}</div>
+        <div><i class="fas fa-apple-alt w-5 text-green-600"></i> Produce: ${escapeHtml(produce.productName)} (${produce.quantityKg} kg, $${produce.pricePerKg}/kg)</div>
+        <div class="text-xs text-gray-500 mt-2 border-t pt-2">Direct contact: WhatsApp / call available. Bridge fee waived for first order.</div>
+      `;
+      modal.classList.remove('hidden');
+      document.querySelectorAll('.closeModalBtn').forEach(btn => btn.addEventListener('click', () => modal.classList.add('hidden')));
+      document.getElementById('mockMessageBtn').onclick = () => { showToast(`📨 Message sent to ${produce.farmerName} (demo connection)`, "#2b5e2b"); modal.classList.add('hidden'); };
+    }
+
+    let currentLogisticsProduce = null;
+    function logisticsHandler(e) {
+      const id = e.currentTarget.getAttribute('data-id');
+      const produce = produceList.find(p => p.id === id);
+      if (!produce) return;
+      currentLogisticsProduce = produce;
+      const modal = document.getElementById('logisticsModal');
+      const infoDiv = document.getElementById('logisticsProduceInfo');
+      infoDiv.innerHTML = `<i class="fas fa-boxes"></i> <strong>${escapeHtml(produce.productName)}</strong> | ${produce.quantityKg} kg from ${escapeHtml(produce.location)} — Price: $${produce.pricePerKg}/kg`;
+      modal.classList.remove('hidden');
+      document.getElementById('buyerName').value = '';
+      document.getElementById('deliveryAddress').value = '';
+      document.getElementById('preferredDate').value = '';
+      document.getElementById('specialInstructions').value = '';
+      const closeBtns = document.querySelectorAll('.closeLogisticsBtn');
+      closeBtns.forEach(btn => btn.addEventListener('click', () => modal.classList.add('hidden')));
+      document.getElementById('confirmLogisticsBtn').onclick = () => {
+        const buyer = document.getElementById('buyerName').value.trim();
+        const address = document.getElementById('deliveryAddress').value.trim();
+        if (!buyer || !address) { showToast("Please provide buyer name & delivery address", "#d9534f"); return; }
+        const date = document.getElementById('preferredDate').value || "as soon as possible";
+        const instructions = document.getElementById('specialInstructions').value || "Standard handling";
+        showToast(`🚛 Logistics coordination confirmed! Transporter assigned for ${currentLogisticsProduce.productName} to ${address}. Reference: HARV-${Math.floor(Math.random()*9000)}`, "#e67e22");
+        modal.classList.add('hidden');
+        // Optionally track request (frontend demo)
+      };
+    }
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    let currentSearch = "";
+    function renderAll() {
+      renderPriceTransparency();
+      renderMarketplace(currentSearch);
+      renderFarmerListings();
+    }
+
+    // Tab switching & search binding
+    const marketplacePanel = document.getElementById('marketplacePanel');
+    const farmerPanel = document.getElementById('farmerPanel');
+    const marketplaceTab = document.getElementById('marketplaceTabBtn');
+    const farmerTab = document.getElementById('farmerTabBtn');
+    function setActiveTab(tab) {
+      marketplacePanel.classList.add('hidden');
+      farmerPanel.classList.add('hidden');
+      marketplaceTab.classList.remove('tab-active');
+      farmerTab.classList.remove('tab-active');
+      if (tab === 'marketplace') {
+        marketplacePanel.classList.remove('hidden');
+        marketplaceTab.classList.add('tab-active');
+        renderMarketplace(currentSearch);
+      } else {
+        farmerPanel.classList.remove('hidden');
+        farmerTab.classList.add('tab-active');
+        renderFarmerListings();
+      }
+    }
+    marketplaceTab.addEventListener('click', () => setActiveTab('marketplace'));
+    farmerTab.addEventListener('click', () => setActiveTab('farmer'));
+    document.getElementById('marketplaceSearch')?.addEventListener('input', (e) => {
+      currentSearch = e.target.value;
+      renderMarketplace(currentSearch);
+    });
+    document.getElementById('addProduceBtn')?.addEventListener('click', () => {
+      const name = document.getElementById('prodName').value;
+      const qty = document.getElementById('prodQty').value;
+      const price = document.getElementById('prodPrice').value;
+      const loc = document.getElementById('prodLocation').value;
+      const farmer = document.getElementById('farmerName').value;
+      const contact = document.getElementById('farmerContact').value;
+      addProduce(name, qty, price, loc, farmer, contact);
+      document.getElementById('prodName').value = '';
+      document.getElementById('prodQty').value = '';
+      document.getElementById('prodPrice').value = '';
+      document.getElementById('prodLocation').value = '';
+      document.getElementById('farmerName').value = '';
+      document.getElementById('farmerContact').value = '';
+      if (!farmerPanel.classList.contains('hidden')) renderFarmerListings();
+      else renderMarketplace(currentSearch);
+    });
+    document.getElementById('resetDefaultBtn')?.addEventListener('click', resetToDefault);
+    loadInitialData();
+    renderAll();
+    setActiveTab('marketplace');
+    // Close modal on outside click simple
+    window.onclick = function(e) {
+      const contactModal = document.getElementById('contactModal');
+      const logisticsModalElem = document.getElementById('logisticsModal');
+      if (e.target === contactModal) contactModal.classList.add('hidden');
+      if (e.target === logisticsModalElem) logisticsModalElem.classList.add('hidden');
+    };
+  </script>
+</body>
+</html>
